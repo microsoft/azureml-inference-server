@@ -11,12 +11,10 @@ defaults:
     shell: bash
 
 permissions:
-  # Required to clone repo & publish test results
   contents: read
-  checks: write
-  pull-requests: write
 
 jobs:
+  # Runs PR-authored code, so it gets a read-only token, no persisted credentials, and no root.
   azureml-inference-http-server-E2E-CI:
     strategy:
       matrix:
@@ -24,10 +22,14 @@ jobs:
         pool_vmImage: ['ubuntu-latest', 'windows-latest']
     runs-on: ${{matrix.pool_vmImage}}
     environment: Server-CI
+    permissions:
+      contents: read
 
     steps:
       - name: Clone branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Specify the python version
       - name: Set Python version
@@ -41,27 +43,43 @@ jobs:
       - name: Run E2E Tests
         run: |
             cd tests/azmlinfsrv
-            if [ "$RUNNER_OS" == "Linux" ]; then
-              sudo env "PATH=$PATH" python -m pytest --junitxml=out/TEST-component-results.xml --test_run_name=test
-            else
-              pytest --junitxml=out/TEST-component-results.xml --test_run_name=test
-            fi
+            python -m pytest --junitxml=out/TEST-component-results.xml --test_run_name=test
         shell: bash
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-test-results-${{matrix.pool_vmImage}}-${{matrix.python_version}}
+          path: tests/azmlinfsrv/out/TEST-component-results.xml
+          if-no-files-found: warn
+
+  # Holds the write-scoped token but never checks out or executes PR code; it only reads the JUnit XML artifacts.
+  publish-test-results:
+    needs: azureml-inference-http-server-E2E-CI
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        python_version: ['3.11', '3.12']
+        pool_vmImage: ['ubuntu-latest', 'windows-latest']
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+
+    steps:
+      - name: Download Test Results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-test-results-${{matrix.pool_vmImage}}-${{matrix.python_version}}
+          path: test-results
 
       - name: Publish Test Results
         uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2.25.0
-        if: runner.os == 'Linux' && always()
         with:
           files: |
-            /home/runner/work/azureml-inference-server/azureml-inference-server/tests/azmlinfsrv/out/TEST-component-results.xml
-          comment_title: Test Results for Python Version ${{matrix.python_version}}
-          check_name: ${{matrix.pool_vmImage}} Python ${{matrix.python_version}}
-
-      - name: Publish Test Results
-        uses: EnricoMi/publish-unit-test-result-action/composite@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2.25.0
-        if: runner.os == 'Windows' && always()
-        with:
-          files: |
-            D:\a\azureml-inference-server\azureml-inference-server\tests\azmlinfsrv\out\TEST-component-results.xml
+            test-results/**/*.xml
           comment_title: Test Results for Python Version ${{matrix.python_version}}
           check_name: ${{matrix.pool_vmImage}} Python ${{matrix.python_version}}

@@ -5,7 +5,7 @@ import pytest
 import os
 import sys
 from datetime import datetime
-from psutil import process_iter
+from psutil import AccessDenied, NoSuchProcess, ZombieProcess, process_iter
 from signal import SIGTERM
 from multiprocessing import Process
 
@@ -54,10 +54,13 @@ def root_folder():
 # Frees the default port used by the azureml server before the test is ran.
 @pytest.fixture(autouse=True)
 def free_port():
-    try:
-        for proc in process_iter():
+    # Skip processes we can't inspect (e.g. owned by root) instead of aborting the scan, so this works without sudo.
+    for proc in process_iter():
+        try:
             for conns in proc.connections(kind="inet"):
                 if conns.laddr.port == DEFAULT_PORT:
                     proc.send_signal(SIGTERM)
-    except Exception as ex:
-        print(ex)
+        except (AccessDenied, NoSuchProcess, ZombieProcess):
+            continue
+        except Exception as ex:
+            print(ex)
