@@ -34,7 +34,7 @@ def test_load_logging_config_accepts_supported_configs(tmp_path, monkeypatch, co
         {"filters": {"f": {"()": "os.system", "command": "echo pwned"}}},
         {"filters": {"f": {"()": "logging.os.system", "command": "echo pwned"}}},
         {"formatters": {"f": {"class": "subprocess.Popen"}}},
-        {"handlers": {"h": {"class": "logging.handlers.QueueHandler", "queue": {"()": "queue.Queue"}}}},
+        {"handlers": {"h": {"class": "logging.handlers.QueueHandler"}}},
         {"handlers": {"h": {"class": "logging.StreamHandler", "stream": "ext://os.environ"}}},
         {"handlers": {"h": {"class": "logging.StreamHandler", "x": [{"()": "os.system"}]}}},
     ],
