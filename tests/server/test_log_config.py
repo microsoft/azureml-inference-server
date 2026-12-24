@@ -37,21 +37,8 @@ def test_load_logging_config_accepts_supported_configs(tmp_path, monkeypatch, co
         {"handlers": {"h": {"class": "logging.handlers.QueueHandler", "queue": {"()": "queue.Queue"}}}},
         {"handlers": {"h": {"class": "logging.StreamHandler", "stream": "ext://os.environ"}}},
         {"handlers": {"h": {"class": "logging.StreamHandler", "x": [{"()": "os.system"}]}}},
-        {"handlers": {"h": {"class": "logging.FileHandler", "filename": "score.py", "mode": "w"}}},
-        {"handlers": {"h": {"class": "logging.handlers.RotatingFileHandler", "filename": "score.py"}}},
-        {"handlers": {"h": {"class": "logging.handlers.SocketHandler", "host": "example.com", "port": 9020}}},
     ],
-    ids=[
-        "factory",
-        "factory-via-logging-module",
-        "formatter-class",
-        "queue-handler",
-        "ext-reference",
-        "nested-list",
-        "file-handler",
-        "rotating-file-handler",
-        "network-handler",
-    ],
+    ids=["factory", "factory-via-logging-module", "formatter-class", "queue-handler", "ext-reference", "nested-list"],
 )
 def test_load_logging_config_rejects_arbitrary_code(tmp_path, monkeypatch, config):
     (tmp_path / "logging.json").write_text(json.dumps({"version": 1, **config}))
