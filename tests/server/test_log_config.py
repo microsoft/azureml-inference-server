@@ -13,12 +13,19 @@ from azureml_inference_server_http.log_config import load_logging_config
 RESOURCES_DIR = os.path.join(os.path.dirname(__file__), "..", "azmlinfsrv", "resources")
 
 
-def test_load_logging_config_accepts_supported_configs(tmp_path):
-    shutil.copy(os.path.join(RESOURCES_DIR, "alternate_log_config.json"), tmp_path / "logging.json")
-    try:
-        assert load_logging_config(str(tmp_path), silent=True)
-    finally:
-        assert load_logging_config(PACKAGE_ROOT, silent=True)
+@pytest.mark.parametrize(
+    "config_file",
+    [os.path.join(PACKAGE_ROOT, "logging.json"), os.path.join(RESOURCES_DIR, "alternate_log_config.json")],
+    ids=["packaged", "alternate"],
+)
+def test_load_logging_config_accepts_supported_configs(tmp_path, monkeypatch, config_file):
+    shutil.copy(config_file, tmp_path / "logging.json")
+    # Record instead of applying the config so the global logging setup from conftest.py is left untouched.
+    applied = []
+    monkeypatch.setattr("logging.config.dictConfig", applied.append)
+
+    assert load_logging_config(str(tmp_path), silent=True)
+    assert len(applied) == 1
 
 
 @pytest.mark.parametrize(
