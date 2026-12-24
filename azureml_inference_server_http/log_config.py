@@ -4,7 +4,6 @@
 import json
 import logging
 import logging.config
-import logging.handlers
 import os
 import time
 
@@ -26,20 +25,19 @@ class AMLLogFormatter(logging.Formatter):
 
 
 # dictConfig imports and calls any dotted path given in "()" or "class" keys and resolves any "ext://" reference, so
-# only the standard logging classes, this module's classes and the standard streams may be referenced in logging.json.
-# QueueHandler is excluded because its configuration resolves and calls arbitrary "queue" and "listener" paths.
+# logging.json may only reference these classes and streams. Handlers that write to files or the network are not
+# allowed because a crafted config could use them to overwrite code that the server later runs, e.g. the entry script.
 _ALLOWED_EXT_REFERENCES = frozenset({"ext://sys.stdout", "ext://sys.stderr"})
 _ALLOWED_FACTORIES = frozenset(
-    {f"{__name__}.{cls.__name__}" for cls in (AMLLogFormatter, RootAccessFilter)}
-    | {
-        f"{module.__name__}.{name}"
-        for module in (logging, logging.handlers)
-        for name, obj in vars(module).items()
-        if isinstance(obj, type)
-        and issubclass(obj, (logging.Handler, logging.Formatter, logging.Filter))
-        and not issubclass(obj, logging.handlers.QueueHandler)
-        and not name.startswith("_")
-    }
+    f"{cls.__module__}.{cls.__qualname__}"
+    for cls in (
+        logging.StreamHandler,
+        logging.NullHandler,
+        logging.Formatter,
+        logging.Filter,
+        AMLLogFormatter,
+        RootAccessFilter,
+    )
 )
 
 

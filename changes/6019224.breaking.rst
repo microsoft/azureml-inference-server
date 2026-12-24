@@ -1,3 +1,4 @@
-``logging.json`` files are now validated before being applied. Only the standard ``logging`` and ``logging.handlers``
-classes (except ``QueueHandler``), ``AMLLogFormatter``, ``RootAccessFilter``, ``ext://sys.stdout`` and
-``ext://sys.stderr`` may be referenced; any other ``()``, ``class`` or ``ext://`` value is rejected at startup.
+``logging.json`` files are now validated before being applied. Only ``logging.StreamHandler``,
+``logging.NullHandler``, ``logging.Formatter``, ``logging.Filter``, ``AMLLogFormatter``, ``RootAccessFilter``,
+``ext://sys.stdout`` and ``ext://sys.stderr`` may be referenced; any other ``()``, ``class`` or ``ext://`` value,
+including file and network handlers, is rejected at startup.
