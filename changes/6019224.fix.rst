@@ -1,0 +1,4 @@
+``logging.json`` is now checked before it is applied: every ``()`` and ``class`` entry (and a ``QueueHandler``'s
+``queue`` and ``listener``) must name a logging handler, formatter or filter class, including custom subclasses.
+Configs that name any other callable, such as ``os.system``, are rejected and the server exits with
+"Invalid config file!".
